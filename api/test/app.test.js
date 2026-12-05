@@ -4,7 +4,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
 const { crearApp } = require("../src/app");
-const { variantes } = require("../src/variantes");
+const { variantes } = require("../src/dominio/variantes");
 
 // Base de datos de mentiras: guarda lo que le insertan y responde a "select 1"
 function baseFalsa() {

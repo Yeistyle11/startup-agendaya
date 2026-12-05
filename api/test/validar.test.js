@@ -3,8 +3,8 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { validar } = require("../src/validar");
-const { variantes } = require("../src/variantes");
+const { validar } = require("../src/dominio/validar");
+const { variantes } = require("../src/dominio/variantes");
 
 // Arma un registro válido para cualquier variante, según el tipo de cada campo
 function registroValido(variante) {
@@ -12,7 +12,7 @@ function registroValido(variante) {
   for (const c of variante.campos) {
     if (c.tipo === "opcion") datos[c.nombre] = c.opciones[0];
     else if (c.tipo === "numero") datos[c.nombre] = c.minimo ?? 1;
-    else if (c.tipo === "fecha") datos[c.nombre] = "2026-12-24";
+    else if (c.tipo === "fecha") datos[c.nombre] = "2099-12-24";
     else datos[c.nombre] = "Texto de prueba";
   }
   return datos;
@@ -45,6 +45,18 @@ test("Antojo: no acepta 0 ni 21 unidades", () => {
 test("AgendaYa: la fecha debe venir como AAAA-MM-DD", () => {
   const base = registroValido(variantes.agendaya);
   assert.strictEqual(validar(variantes.agendaya, { ...base, fecha: "24/12/2026" }).length, 1);
+});
+
+test("AgendaYa: rechaza fechas que no existen", () => {
+  const base = registroValido(variantes.agendaya);
+  assert.strictEqual(validar(variantes.agendaya, { ...base, fecha: "2099-02-30" }).length, 1);
+});
+
+test("AgendaYa: no permite reservar en el pasado", () => {
+  const base = registroValido(variantes.agendaya);
+  const opciones = { hoy: "2026-12-05" };
+  assert.strictEqual(validar(variantes.agendaya, { ...base, fecha: "2026-12-04" }, opciones).length, 1);
+  assert.strictEqual(validar(variantes.agendaya, { ...base, fecha: "2026-12-05" }, opciones).length, 0);
 });
 
 test("toda variante tiene nombre, tabla y al menos un campo obligatorio", () => {

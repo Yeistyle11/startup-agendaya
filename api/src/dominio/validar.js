@@ -1,19 +1,27 @@
-// Reglas de validación: revisa un registro ANTES de guardarlo en la base de datos.
-// Devuelve una lista de errores. Lista vacía = el registro está bien.
-//
-// Las pruebas de test/validar.test.js revisan estas reglas. En la Misión 4
-// vas a romper este archivo a propósito para ver cómo GitHub Actions
-// detiene el despliegue.
+// Reglas de validación de un registro. Lista vacía = el registro está bien.
+// En la Misión 4 se rompe este archivo a propósito para ver cómo GitHub Actions frena el despliegue.
 
-function validar(variante, datos) {
+function fechaValida(texto) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+  const d = new Date(`${texto}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texto;
+}
+
+// Render corre en UTC: "hoy" se calcula en la zona del negocio.
+function hoyEn(zona = process.env.ZONA_HORARIA || "America/Bogota") {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(new Date());
+}
+
+const vacio = (valor) => valor === undefined || valor === null || String(valor).trim() === "";
+
+function validar(variante, datos, opciones = {}) {
   const errores = [];
   const entrada = datos || {};
 
   for (const campo of variante.campos) {
     const valor = entrada[campo.nombre];
-    const vacio = valor === undefined || valor === null || String(valor).trim() === "";
 
-    if (vacio) {
+    if (vacio(valor)) {
       if (campo.requerido) errores.push(`"${campo.etiqueta}" es obligatorio`);
       continue;
     }
@@ -27,8 +35,12 @@ function validar(variante, datos) {
     if (campo.tipo === "opcion" && !campo.opciones.includes(valor)) {
       errores.push(`"${campo.etiqueta}" debe ser una de: ${campo.opciones.join(", ")}`);
     }
-    if (campo.tipo === "fecha" && !/^\d{4}-\d{2}-\d{2}$/.test(String(valor))) {
-      errores.push(`"${campo.etiqueta}" debe tener el formato AAAA-MM-DD`);
+    if (campo.tipo === "fecha") {
+      if (!fechaValida(String(valor))) {
+        errores.push(`"${campo.etiqueta}" debe ser una fecha real con formato AAAA-MM-DD`);
+      } else if (campo.noPasado && String(valor) < (opciones.hoy || hoyEn())) {
+        errores.push(`"${campo.etiqueta}" no puede estar en el pasado`);
+      }
     }
     if (campo.tipo === "numero") {
       const n = Number(valor);
@@ -41,15 +53,15 @@ function validar(variante, datos) {
   return errores;
 }
 
-// Deja solo los campos conocidos (lo demás que llegue se ignora)
+// Deja solo los campos conocidos de la variante, ya normalizados.
 function limpiar(variante, datos) {
   const limpio = {};
   for (const campo of variante.campos) {
     const valor = (datos || {})[campo.nombre];
-    if (valor === undefined || valor === null || String(valor).trim() === "") continue;
+    if (vacio(valor)) continue;
     limpio[campo.nombre] = campo.tipo === "numero" ? Number(valor) : String(valor).trim();
   }
   return limpio;
 }
 
-module.exports = { validar, limpiar };
+module.exports = { validar, limpiar, fechaValida, hoyEn };

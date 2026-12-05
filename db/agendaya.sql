@@ -10,16 +10,30 @@ drop table if exists reservas;
 create table reservas (
   id         bigint generated always as identity primary key,  -- número único que pone la base de datos
   creado_en  timestamptz not null default now(),               -- cuándo se creó el registro
-  cliente    text not null check (char_length(cliente) <= 120),
+  actualizado_en timestamptz,                                  -- cuándo se editó por última vez (lo llena el trigger)
+  cliente    text not null check (char_length(cliente) between 1 and 120),
   servicio   text not null,
   fecha      date not null,
-  hora       text not null,
-  nota       text
+  hora       text not null check (hora ~ '^[0-9]{1,2}:[0-9]{2}$'),  -- formato H:MM o HH:MM
+  nota       text check (char_length(nota) <= 1000)
 );
 
 -- Regla del negocio: no puede haber dos reservas el mismo día a la misma hora.
 -- Si alguien lo intenta, la base de datos lo rechaza y la API muestra un mensaje claro.
 alter table reservas add constraint reservas_horario_unico unique (fecha, hora);
+
+-- Cada vez que se edita una reserva (PUT en la API), la base de datos anota cuándo.
+create or replace function reservas_marcar_edicion() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.actualizado_en := now();
+  return new;
+end;
+$$;
+
+create trigger reservas_actualizado_en
+  before update on reservas
+  for each row execute function reservas_marcar_edicion();
 
 -- Seguridad: activamos RLS (Row Level Security) SIN políticas.
 -- Resultado: nadie puede leer ni escribir esta tabla con las llaves públicas de Supabase.
