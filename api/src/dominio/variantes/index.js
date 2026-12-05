@@ -1,8 +1,4 @@
-// Las cuatro ideas de negocio que trae la plantilla.
-// La variable de entorno VARIANTE (en Render) decide cuál se usa.
-//
-// ¿Quieres tu propia idea? Copia uno de estos archivos, cámbiale los campos,
-// agrégalo aquí y crea su tabla en Supabase (mira db/ para ver cómo).
+// La variable VARIANTE (Render) decide cuál idea de negocio se usa.
 
 const variantes = {
   agendaya: require("./agendaya"),

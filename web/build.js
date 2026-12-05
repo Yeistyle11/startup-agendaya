@@ -1,12 +1,5 @@
-// "Construcción" del frontend. Vercel lo ejecuta en cada despliegue (npm run build).
-//
-// 1. Copia los archivos de sitio/ a dist/ (la carpeta que Vercel publica).
-// 2. Escribe dist/config.js con la dirección de tu API, que lee de la variable
-//    de entorno API_URL que configuras en Vercel (Misión 3).
-//
-// ¿Por qué no escribir la dirección de la API directo en app.js?
-// Porque cambia según el entorno (tu portátil, pruebas, producción) y
-// la configuración debe vivir fuera del código.
+// Build de Vercel (npm run build): copia sitio/ a dist/ y genera dist/config.js con API_URL.
+// La URL de la API vive en una variable de entorno, no en el código.
 
 const fs = require("fs");
 const path = require("path");

@@ -1,23 +1,26 @@
-// Punto de entrada: lee la configuración del entorno y enciende la API.
+const { leerConfig } = require("./config");
 const { crearApp } = require("./app");
-const { crearBaseDeDatos } = require("./db");
-const { elegirVariante } = require("./variantes");
+const { crearBaseDeDatos } = require("./datos/db");
+const { elegirVariante } = require("./dominio/variantes");
 
-const variante = elegirVariante(process.env.VARIANTE);
-const db = crearBaseDeDatos(process.env.DATABASE_URL);
+const config = leerConfig();
+const variante = elegirVariante(config.variante);
+const db = crearBaseDeDatos(config.databaseUrl);
 
-// "https://mi-app.vercel.app/" y "https://mi-app.vercel.app" son lo mismo: quitamos la barra final
-const origenesPermitidos = (process.env.CORS_ORIGIN || "")
-  .split(",")
-  .map((o) => o.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
+const servidor = crearApp({ variante, db, origenesPermitidos: config.origenesPermitidos, version: config.version })
+  .listen(config.puerto, "0.0.0.0", () => {
+    console.log(`${variante.nombre} escuchando en el puerto ${config.puerto} (versión ${config.version})`);
+    if (!db) console.warn("[aviso] Falta DATABASE_URL: la API responde pero no puede guardar datos");
+  });
 
-// Render pone el commit desplegado en RENDER_GIT_COMMIT: así sabes qué versión está en línea
-const version = (process.env.RENDER_GIT_COMMIT || "local").slice(0, 7);
-
-const PORT = Number(process.env.PORT || 3000);
-
-crearApp({ variante, db, origenesPermitidos, version }).listen(PORT, "0.0.0.0", () => {
-  console.log(`${variante.nombre} escuchando en el puerto ${PORT} (versión ${version})`);
-  if (!db) console.warn("[aviso] Falta DATABASE_URL: la API responde pero no puede guardar datos");
-});
+// Render envía SIGTERM en cada despliegue: cerramos peticiones y conexiones antes de salir.
+function apagar(senal) {
+  console.log(`[${senal}] apagando…`);
+  servidor.close(async () => {
+    await db?.cerrar().catch(() => {});
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+process.on("SIGTERM", () => apagar("SIGTERM"));
+process.on("SIGINT", () => apagar("SIGINT"));
