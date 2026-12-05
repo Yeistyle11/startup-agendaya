@@ -1,5 +1,9 @@
 export const $ = (id) => document.getElementById(id);
 
+export function luz(pieza, estado) {
+  $(`pieza-${pieza}`).querySelector(".luz").className = `luz ${estado}`;
+}
+
 export function diagnosticar(texto) {
   $("diagnostico").hidden = !texto;
   $("diagnostico").textContent = texto || "";

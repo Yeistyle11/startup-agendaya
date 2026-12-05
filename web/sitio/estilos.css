@@ -20,6 +20,20 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .icono { font-size: 2.6rem; }
 .eslogan { margin: 4px 0 0; opacity: 0.9; }
 
+.arquitectura {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  padding: 16px; background: white; border-bottom: 1px solid var(--borde);
+}
+.pieza {
+  display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center;
+  padding: 8px 14px; border: 1px solid var(--borde); border-radius: 10px;
+}
+.pieza small { grid-column: 2; color: var(--suave); }
+.luz { grid-row: span 2; width: 12px; height: 12px; border-radius: 50%; background: #c9ced8; }
+.luz.ok { background: #16a34a; }
+.luz.mal { background: #dc2626; }
+.flecha { color: var(--suave); font-size: 1.3rem; }
+
 .diagnostico {
   margin: 12px auto 0; max-width: 960px; padding: 12px 16px;
   background: #fff7e6; border: 1px solid #f5c26b; border-radius: 10px;

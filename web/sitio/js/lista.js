@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { estado } from "./estado.js";
 import { ponerModo } from "./formulario.js";
-import { $, avisar, diagnosticar, hoyLocal, boton } from "./ui.js";
+import { $, avisar, diagnosticar, luz, hoyLocal, boton } from "./ui.js";
 
 const POR_PAGINA = 20;
 
@@ -70,6 +70,7 @@ export async function cargarLista(reiniciar = true) {
 
   const { ok, cuerpo } = await api.listar(parametros);
   if (!ok) {
+    luz("db", "mal");
     diagnosticar(cuerpo.error || "No se pudieron leer los registros.");
     return;
   }
